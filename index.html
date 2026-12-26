@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f6fd">
+<title>正弦函数实验室</title>
+<meta name="description" content="在图上拖动正弦曲线，或调节 A、ω 和 φ，观察振幅、周期和平移。">
+<style>
+:root{--viz-series-1:#205adc;--viz-series-2:#d7641d;--background:#fff;--muted-foreground:#596c87;--border:#e5ebf4;color:#162946;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fd}
+#sine-motion{max-width:946px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 24px max(18px,env(safe-area-inset-bottom))}
+header,.brand,button,.sm-legend,.sm-legend>div,.top{display:flex;align-items:center}
+header,.top{justify-content:space-between}
+header{margin:0 2px 16px}
+h1{font-size:1.3rem;letter-spacing:.03em;margin:0}
+.brand{gap:11px}
+button{font:inherit;cursor:pointer;justify-content:center;gap:6px;min-height:44px;color:#425674;font-size:.94rem;border:0;background:none;border-radius:12px;touch-action:manipulation}
+input,button,svg{-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:3px solid #9dbbff;outline-offset:2px}
+section{background:white;border:1px solid #dfe7f2;box-shadow:0 4px 16px #28467a05;border-radius:22px;padding:22px 26px}
+.formula,.sm-legend,.form-label i{font-family:"Times New Roman",Times,serif}
+.formula{font-size:1.75rem}
+.drag{font-size:.875rem;color:#607493}
+.sm-legend{gap:6px 38px;flex-wrap:wrap;font-size:1.17rem;color:#516481;margin:12px 0 5px}
+.sm-legend>div{gap:8px;white-space:nowrap}
+.sm-legend>div:first-child{color:var(--viz-series-1)}
+#sm-svg{width:100%;display:block;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.sm-summary{color:#984513;display:flex;align-items:center;justify-content:center;min-height:42px;background:#fff5ec;border-radius:12px;font-weight:500;margin-top:10px;text-align:center;font-size:1rem}
+.control{margin-top:16px;padding-block:14px}
+.sm-inputs{display:grid;grid-template-columns:165px minmax(0,1fr) 90px;gap:6px 25px;align-items:center}
+.form-label{font-size:.92rem;display:flex;align-items:center;gap:6px;color:#475a72}
+.form-label i{font-size:1.4rem;color:#192d4d}
+.form-label span{margin-left:auto;color:#205adc;font-weight:550;font-size:1.06rem}
+.btn{font-size:.92rem;font-weight:500;color:#244fae;background:#eef4ff}
+.btn:before{content:"";width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid currentColor}
+.btn.playing:before{width:4px;height:11px;border:0;border-inline:3px solid currentColor}
+.btn-primary{color:white;background:#2158dc}
+input[type=range]{margin:0;display:block;appearance:none;-webkit-appearance:none;width:100%;height:54px;background:transparent;cursor:grab;touch-action:none;min-width:0;--track:linear-gradient(to right,#3066e2 0 var(--amount),#e0e8f5 var(--amount) 100%)}
+input[type=range]:active{cursor:grabbing}
+input[type=range]::-webkit-slider-runnable-track{border-radius:6px;height:6px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;background:#fff;border:3px solid #2460e0;box-shadow:0 2px 5px #1a479c30;border-radius:50%;margin-top:-9px}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--track)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:3px solid #2460e0;border-radius:50%;background:#fff}
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(max-width:720px){
+ #sine-motion{padding: max(8px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
+ header{margin:0 4px 8px}.brand{gap:8px}.brand svg{width:30px;height:30px}h1{font-size:1.1rem}
+ section{padding:15px 13px 12px;border-radius:17px}
+ .formula{font-size:1.4rem}.drag{font-size:.82rem}
+ .sm-legend{display:grid;gap:2px;margin:8px 0 3px;font-size:1.06rem;line-height:1.25}
+ .sm-summary{font-size:.9rem;min-height:36px;margin-top:6px}
+ .control{margin-top:10px;padding:9px 13px}
+ .sm-inputs{grid-template-columns:73px minmax(0,1fr) 68px;gap:5px 10px}
+ .form-label{display:block;line-height:1.18;font-size:.87rem}.form-label i{font-size:1.19rem}.form-label span{display:block;margin-top:2px;font-size:.98rem}
+ .btn{font-size:.88rem;min-height:44px}
+}
+@media(max-width:365px){.drag{font-size:.77rem}.formula{font-size:1.2rem}.sm-inputs{grid-template-columns:66px minmax(0,1fr) 60px;gap:4px 6px}.sm-summary{font-size:.84rem}.sm-legend{font-size:.97rem}}
+@media(orientation:landscape) and (min-width:690px) and (max-height:520px){
+ #sine-motion{max-width:1200px;padding:4px max(14px,env(safe-area-inset-left)) 6px max(14px,env(safe-area-inset-right))}
+ main{display:grid;grid-template-columns:1.18fr 1fr;gap:10px;align-items:start}section{padding:10px 12px}.sm-inputs{grid-template-columns:70px minmax(0,1fr) 62px;gap:10px}
+ .form-label,.form-label span{display:block}.form-label i{font-size:1.14rem}.control{margin:0}
+ .sm-legend{font-size:1rem;gap:3px;margin:5px 0;flex-direction:column;align-items:start}.formula{font-size:1.2rem}header{margin-bottom:4px}
+}
+</style></head><body><div id="sine-motion">
+  <header><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="11" fill="#2158dc"/><path d="M5 18Q11 1 18 18T31 18" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/><circle cx="18" cy="18" r="2.8" fill="#ffc778"/></svg><h1>正弦函数实验室</h1></div>
+<button id="sm-reset" aria-label="复位"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"><path d="M3 4v6h6M3.7 10a8.5 8.5 0 1 1 .9 7"/></svg>复位</button></header>
+<main><section class="plot">
+<div class="top"><div class="formula"><i>y</i> = <i>A</i> sin(<i>ωx</i> + <i>φ</i>)</div><span class="drag">左右拖动图像</span></div>
+  <div class="sm-legend">
+    <div><svg width="24" height="10" aria-hidden="true"><path d="M0 5H24" stroke="var(--viz-series-1)" stroke-width="3"/></svg><span id="sm-now"></span></div>
+    <div><svg width="24" height="10" aria-hidden="true"><path d="M0 5H24" stroke="var(--muted-foreground)" stroke-width="2" stroke-dasharray="5 3"/></svg><span id="sm-ref"></span></div>
+  </div>
+  <svg id="sm-svg" role="img" aria-label="正弦曲线变化">
+    <defs><clipPath id="sm-bounds"><rect id="sm-window"/></clipPath></defs>
+    <g id="sm-grid"></g>
+    <g clip-path="url(#sm-bounds)">
+      <path id="sm-ghost" fill="none" stroke="var(--muted-foreground)" stroke-dasharray="5 5" opacity=".8" vector-effect="non-scaling-stroke" stroke-width="1.9"/>
+      <path id="sm-live" fill="none" stroke="var(--viz-series-1)" vector-effect="non-scaling-stroke" stroke-width="3" stroke-linejoin="round"/>
+      <path id="sm-guide" stroke="var(--viz-series-2)" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+      <path id="sm-mark" stroke="var(--viz-series-2)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle id="sm-dot" r="5.7" fill="var(--viz-series-2)" stroke="var(--background)" stroke-width="2"/>
+    </g>
+  </svg>
+  <div class="sm-summary tabular-nums" id="sm-status"></div>
+  </section><section class="control">
+  <div class="sm-inputs">
+    <label class="form-label" for="sm-a"><i>A</i> 系数<span class="tabular-nums" id="sm-av"></span></label>
+    <input type="range" class="form-range" id="sm-a" min="-3" max="3" step="0.001" value="2">
+    <button type="button" class="btn" id="sm-ba">演示 A</button>
+    <label class="form-label" for="sm-w"><i>ω</i> 角频率<span class="tabular-nums" id="sm-wv"></span></label>
+    <input type="range" class="form-range" id="sm-w" min="0.5" max="3.5" step="0.001" value="2">
+    <button type="button" class="btn" id="sm-bw">演示 ω</button>
+    <label class="form-label" for="sm-p"><i>φ</i> 初相<span class="tabular-nums" id="sm-pv"></span></label>
+    <input type="range" class="form-range" id="sm-p" min="-1" max="1" step="0.001" value="0.5">
+    <button type="button" class="btn" id="sm-bp">演示 φ</button>
+  </div>
+  </section></main><span id="sm-announce" class="sr-only" aria-live="polite"></span>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('sine-motion'),get=k=>root.querySelector('#sm-'+k);
+const svg=get('svg'),grid=get('grid'),clip=get('window'),live=get('live'),ghost=get('ghost'),guide=get('guide'),mark=get('mark'),dot=get('dot');
+const inputs=['a','w','p'].map(get),values=['av','wv','pv'].map(get),buttons=['ba','bw','bp'].map(get),symbols=['A','ω','φ'];
+const current=get('now'),ref=get('ref'),status=get('status'),announce=get('announce');
+const mins=[-3,.5,-1],maxs=[3,3.5,1],defaults=[2,2,.5];
+let pos=defaults.slice(),target=pos.slice(),active=2,anim=null,frame=0,last=0,size=0,H,cx,cy,U,V;
+const attr=(e,k,v)=>e.setAttribute(k,String(v)),set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+const pi=Math.PI,clamp=(x,i)=>Math.min(maxs[i],Math.max(mins[i],x));
+const num=x=>String(+x.toFixed(3)).replace('-','−');
+function angle(q){
+ const p=Math.abs(q),sign=q<0?'−':'';
+ if(p<1e-9)return '0';
+ for(let d=1;d<=12;d++){
+  const n=Math.round(p*d);
+  if(n>0&&Math.abs(p*d-n)<1e-7)return sign+(n===1?'':n)+'π'+(d===1?'':'/'+d);
+ }
+ return sign+(p<.0005?String(+p.toFixed(5)):num(p))+'π';
+}
+function expr([a,w,p]){
+ if(a===0)return 'y = 0';
+ const A=a===1?'':a===-1?'−':num(a),W=w===1?'':num(w);
+ return 'y = '+A+'sin('+W+'x'+(p===0?'':(p<0?' − ':' + ')+angle(Math.abs(p)))+')';
+}
+const round=x=>Math.round(x*1000)/1000;
+const path=['M-12 0'];
+for(let i=-24;i<24;i++){
+ const x=i/2;
+ for(let j=0;j<4;j++){
+  const x0=x+j/8,x1=x0+1/8;
+  path.push('C',x0+1/24,Math.sin(pi*x0)+pi*Math.cos(pi*x0)/24,x1-1/24,Math.sin(pi*x1)-pi*Math.cos(pi*x1)/24,x1,Math.sin(pi*x1));
+ }
+}
+const wave=path.join(' ');
+attr(ghost,'d',wave);attr(live,'d',wave);
+function resize(){
+ const width=Math.round(svg.getBoundingClientRect().width);
+ if(width<100||width===size)return;
+ size=width;H=Math.max(210,Math.min(364,Math.round(size*.60)));
+ cx=(size+10)/2;cy=(H-6)/2;U=(size-76)/4;V=(H-66)/6;
+ attr(svg,'height',H);attr(svg,'viewBox','0 0 '+size+' '+H);
+ attr(clip,'x',26);attr(clip,'y',6);attr(clip,'width',size-42);attr(clip,'height',H-30);
+ let s='';
+ const label=(x,y,v)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="var(--muted-foreground)" font-size="'+(size<480?13:15)+'">'+v+'</text>';
+ let lines='';
+ for(let i=-4;i<=4;i++){
+  const x=cx+U*i/2;
+  lines+='M'+x+' 20V'+(H-28);
+  if(size>=490||i%2===0)s+=label(x,H-7,angle(i/2));
+ }
+ for(let j=-3;j<=3;j++){
+  if(j===0)continue;
+  const y=cy-V*j;
+  lines+='M26 '+y+'H'+(size-17);
+  s+=label(11,y+4,num(j));
+ }
+ s+='<path d="'+lines+'" fill="none" stroke="var(--border)" stroke-width="1"/>';
+ s+='<path d="M23 '+cy+'H'+(size-8)+'l-6 -4m6 4l-6 4M'+cx+' '+(H-26)+'V9l-4 6m4 -6l4 6" stroke="var(--muted-foreground)" fill="none" stroke-width="1.2"/>';
+ grid.innerHTML=s+label(size-9,cy-10,'x')+label(cx+13,13,'y');
+ draw();
+}
+function transform(el,[a,w,p]){
+ attr(el,'transform','matrix('+(U/w)+' 0 0 '+(-a*V)+' '+(cx-p*U/w)+' '+cy+')');
+ attr(el,'visibility',a===0?'hidden':'visible');
+}
+function draw(){
+ if(!size)return;
+ let [a,w,p]=pos;
+ const base=pos.slice();base[active]=[1,1,0][active];
+ transform(ghost,base);transform(live,pos);
+ const clean=pos.map(round),[A,W,P]=clean,reference=clean.slice();reference[active]=[1,1,0][active];
+ set(current,expr(clean));set(ref,expr(reference));
+ let x=cx-p*U/w,y=cy,g='',m='',text='';
+ if(active===0){
+  let peak=(.5-p)/w;
+  if(peak>2)peak-=2/w;
+  x=cx+peak*U;y=cy-a*V;
+  g='M26 '+y+'H'+(size-18)+'M26 '+(cy+a*V)+'H'+(size-18);
+  m='M'+x+' '+cy+'V'+y+'m-4 0h8';
+  text=A===0?'A = 0，图像与 x 轴重合':'振幅 |A| = '+num(Math.abs(A))+'　'+(A<0?'上下翻转':'值域 [−'+num(A)+', '+num(A)+']');
+ }else if(active===1){
+  const left=cx-U/w,right=cx+U/w;
+  y=cy+V*3+6;x=right;
+  m='M'+left+' '+y+'H'+right+'m0 -5v10M'+left+' '+(y-5)+'v10';
+  g='M'+left+' '+y+'V'+(cy+a*V*Math.sin(pi*p))+'M'+right+' '+y+'V'+(cy+a*V*Math.sin(pi*p));
+  text=A===0?'A = 0，函数恒为 0':'周期 T = 2π / ω '+(Math.abs(2/W*1000-Math.round(2/W*1000))<1e-7||!angle(2/W).includes('.')?'= ':'≈ ')+angle(2/W);
+ }else{
+  g='M'+x+' '+cy+'V'+(H-28);m='M'+cx+' '+cy+'H'+x;
+  if(Math.abs(x-cx)>20){
+   const d=Math.sign(x-cx);m+='M'+(x-14*d)+' '+(cy-5)+'l'+(8*d)+' 5l'+(-8*d)+' 5';
+  }
+  const shift=Math.abs(P/W);
+  text=A===0?'A = 0，平移后仍与 x 轴重合':P===0?'没有平移':(P>0?'向左移 ':'向右移 ')+(Math.abs(shift*1000-Math.round(shift*1000))>1e-7&&angle(shift).includes('.')?'约 ':'')+angle(shift);
+ }
+ if(A===0){m='M26 '+cy+'H'+(size-17);g='';}
+ attr(mark,'d',m);attr(guide,'d',g);attr(dot,'cx',x);attr(dot,'cy',y);
+ attr(dot,'visibility',active===1||A===0?'hidden':'visible');
+ set(status,text);
+ clean.forEach((v,i)=>{
+  const label=i===2?angle(v):num(v);
+  set(values[i],label);inputs[i].style.setProperty('--amount',((pos[i]-mins[i])/(maxs[i]-mins[i])*100)+'%');attr(inputs[i],'aria-valuetext',label);
+ });
+}
+function ui(){
+ buttons.forEach((b,i)=>{
+  const on=anim&&i===active;
+  set(b,on?(anim.paused?'继续':'暂停'):'演示');b.classList.toggle('playing',!!on&&!anim.paused);
+  b.classList.toggle('btn-primary',active===i);
+  attr(b,'aria-label',on?b.textContent+' '+symbols[i]:'演示 '+symbols[i]+' 的变化');
+ });
+}
+function save(){
+ const [a,w,p]=target.map(round);
+ set(announce,status.textContent);attr(svg,'aria-label',current.textContent+'，'+status.textContent);
+
+}
+function queue(){if(!frame)frame=requestAnimationFrame(tick)}
+function tick(t){
+ frame=0;
+ const dt=last?Math.min(60,Math.max(1,t-last)):16;last=t;
+ if(anim&&!anim.paused){
+  if(anim.start===null)anim.start=t-anim.elapsed;
+  anim.elapsed=t-anim.start;
+  const r=Math.min(1,anim.elapsed/6400);
+  const u=(1-Math.cos(r*2*pi))/2;
+  pos[active]=target[active]=anim.from+(anim.to-anim.from)*u;
+  inputs[active].value=String(round(pos[active]));
+  if(r===1){anim=null;ui();draw();save();return}
+  draw();queue();return;
+ }
+ let moving=false;
+ for(let i=0;i<3;i++){
+  const d=target[i]-pos[i];
+  if(Math.abs(d)<.00025)pos[i]=target[i];
+  else {pos[i]+=d*(1-Math.exp(-dt/24));moving=true}
+ }
+ draw();
+ if(moving)queue();
+ else {last=0;set(announce,status.textContent);attr(svg,'aria-label',current.textContent+'，'+status.textContent)}
+}
+function change(i){
+ if(anim||active!==i){anim=null;active=i;target=target.map(round);ui()}
+ target[i]=Number(inputs[i].value);queue();
+}
+inputs.forEach((input,i)=>{
+ input.addEventListener('input',()=>change(i));
+ input.addEventListener('change',()=>{
+  const step=[.5,.5,.25][i],x=Number(input.value),v=Math.round(x/step)*step;
+  if(Math.abs(x-v)<[.065,.035,.026][i])input.value=String(v);
+  change(i);save();
+ });
+ input.addEventListener('keydown',e=>{
+  const dir={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+  if(!dir)return;
+  e.preventDefault();
+  const step=e.shiftKey ? .001 : i===2 ? .05 : .1;
+  input.value=String(round(clamp((Math.round(Number(input.value)/step)+dir)*step,i)));
+  change(i);save();
+ });
+});
+buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+ if(anim&&active===i){
+  anim.paused=!anim.paused;anim.start=null;
+  if(anim.paused)save();else queue();
+ }else{
+  active=i;pos=target.slice();
+  const from=pos[i],to=i===0?(Math.abs(from)<.5?2:-from):i===1?(from<1.5?3:1):(Math.abs(from)<.25 ? .75 : -from);
+  anim={from,to,start:null,elapsed:0,paused:false};queue();
+ }
+ ui();
+}));
+
+get('reset').addEventListener('click',()=>{
+ anim=null;active=2;target=defaults.slice();
+ inputs.forEach((e,i)=>e.value=String(target[i]));ui();queue();
+});
+let drag=null;
+svg.addEventListener('pointerdown',e=>{
+ if(drag||!e.isPrimary||e.button!==0||!U)return;
+ svg.setPointerCapture(e.pointerId);
+ anim=null;active=2;target=pos.map(round);ui();
+ drag={id:e.pointerId,x:e.clientX,p:target[2],w:target[1]};queue();
+});
+svg.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const p=clamp(drag.p-(e.clientX-drag.x)*drag.w/U,2);
+ inputs[2].value=String(round(p));change(2);
+});
+function finish(e){
+ if(!drag||drag.id!==e.pointerId)return;
+ drag=null;inputs[2].dispatchEvent(new Event('change'));
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture']) svg.addEventListener(event,finish);
+ui();resize();
+if(window.ResizeObserver)new ResizeObserver(resize).observe(root);
+window.addEventListener('resize',resize);
+})();
+</script></body></html>
